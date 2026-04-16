@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pantry Recipe Scaler</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #161719;
+    --bg3: #1e2022;
+    --bg4: #26292c;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0ec;
+    --text2: #9a9a94;
+    --text3: #5a5a56;
+    --accent: #c8f55a;
+    --accent-dim: rgba(200,245,90,0.12);
+    --accent-dim2: rgba(200,245,90,0.06);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --yellow: #fbbf24;
+    --yellow-dim: rgba(251,191,36,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --radius: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  [data-theme="light"] {
+    --bg: #f5f5f0;
+    --bg2: #efefea;
+    --bg3: #e8e8e3;
+    --bg4: #dededd;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --text: #1a1a18;
+    --text2: #6a6a64;
+    --text3: #aaaaaa;
+    --accent: #5a9e00;
+    --accent-dim: rgba(90,158,0,0.1);
+    --accent-dim2: rgba(90,158,0,0.05);
+    --green: #16a34a;
+    --green-dim: rgba(22,163,74,0.1);
+    --yellow: #d97706;
+    --yellow-dim: rgba(217,119,6,0.1);
+    --red: #dc2626;
+    --red-dim: rgba(220,38,38,0.1);
+    --blue: #2563eb;
+    --blue-dim: rgba(37,99,235,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Layout */
+  .app-shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-logo {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo h1 {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .sidebar-logo span {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+  }
+
+  .nav-list { flex: 1; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text2);
+    font-family: var(--font-body);
+    font-weight: 400;
+    transition: all 0.15s;
+    user-select: none;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+  }
+  .nav-item .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+
+  .sidebar-bottom {
+    padding: 12px 10px;
+    border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .main-content {
+    margin-left: 220px;
+    flex: 1;
+    padding: 28px 28px 60px;
+    max-width: 900px;
+  }
+
+  /* Mobile menu */
+  .mobile-bar {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 52px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    padding: 0 16px;
+    z-index: 200;
+    gap: 12px;
+  }
+  .mobile-bar h2 { font-family: var(--font-head); font-size: 14px; font-weight: 700; color: var(--accent); flex: 1; }
+  .hamburger { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 20px; line-height: 1; }
+
+  @media (max-width: 700px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main-content { margin-left: 0; padding: 72px 16px 80px; }
+    .mobile-bar { display: flex; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+    .overlay.open { display: block; }
+  }
+
+  /* Page sections */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .page-header h2 { font-family: var(--font-head); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+  .page-header p { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+  /* Cards */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .card-sm {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+
+  /* Inputs */
+  input[type="text"], input[type="number"], select, textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+    border-color: var(--border2);
+  }
+  input::placeholder { color: var(--text3); }
+  select option { background: var(--bg3); }
+
+  textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg4); border-color: var(--border2); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0f11;
+    border-color: transparent;
+  }
+  [data-theme="light"] .btn-primary { color: #fff; background: var(--accent); }
+  .btn-primary:hover { opacity: 0.88; background: var(--accent); }
+  .btn-danger { color: var(--red); border-color: transparent; background: var(--red-dim); }
+  .btn-danger:hover { background: rgba(248,113,113,0.2); }
+  .btn-ghost { border-color: transparent; background: transparent; }
+  .btn-ghost:hover { background: var(--bg3); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+  /* Form layout helpers */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; font-weight: 500; letter-spacing: 0.02em; }
+  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .row .field { flex: 1; margin-bottom: 0; }
+  .row .field-fixed { flex: 0 0 auto; }
+
+  /* Tags / badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--font-mono);
+  }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-yellow { background: var(--yellow-dim); color: var(--yellow); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+  .badge-blue { background: var(--blue-dim); color: var(--blue); }
+  .badge-gray { background: var(--bg4); color: var(--text2); }
+
+  /* Ingredient rows */
+  .ing-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg3);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .ing-name { flex: 1; min-width: 80px; font-size: 13px; }
+  .ing-qty { font-family: var(--font-mono); font-size: 13px; color: var(--accent); min-width: 50px; }
+  .ing-unit { font-size: 12px; color: var(--text3); min-width: 30px; }
+  .ing-status { margin-left: auto; }
+
+  /* Progress bar */
+  .progress-wrap { background: var(--bg4); border-radius: 999px; height: 6px; margin: 8px 0 4px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+  .progress-green { background: var(--green); }
+  .progress-yellow { background: var(--yellow); }
+  .progress-red { background: var(--red); }
+
+  /* Recipe card list */
+  .recipe-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .recipe-card:hover { border-color: var(--border2); }
+  .recipe-card.selected { border-color: var(--accent); background: var(--accent-dim2); }
+  .recipe-card-body { flex: 1; min-width: 0; }
+  .recipe-card-title { font-family: var(--font-head); font-size: 15px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recipe-card-meta { font-size: 12px; color: var(--text2); }
+
+  /* Shopping list */
+  .shop-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px;
+    background: var(--bg3);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+    transition: opacity 0.2s;
+  }
+  .shop-item.checked { opacity: 0.45; text-decoration: line-through; }
+  .shop-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .shop-item-name { flex: 1; font-size: 13px; }
+  .shop-item-qty { font-family: var(--font-mono); font-size: 12px; color: var(--yellow); }
+
+  /* Pantry table */
+  .pantry-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px;
+    background: var(--bg3);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+  }
+  .pantry-item .pi-name { flex: 1; font-size: 13px; }
+  .pantry-item .pi-qty { font-family: var(--font-mono); font-size: 13px; color: var(--accent); min-width: 60px; }
+  .pantry-item .pi-unit { font-size: 12px; color: var(--text3); min-width: 40px; }
+  .pantry-item .pi-actions { display: flex; gap: 4px; }
+
+  /* Checker summary */
+  .checker-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .cs-tile {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .cs-tile .cs-num { font-family: var(--font-head); font-size: 26px; font-weight: 700; line-height: 1; }
+  .cs-tile .cs-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--bg4);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 10px 18px;
+    font-size: 13px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.3s;
+    pointer-events: none;
+    max-width: 280px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Search bar */
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 32px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 14px; pointer-events: none; }
+
+  /* Section heading inside content */
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    margin-top: 22px;
+  }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+  /* Import/export section */
+  .io-area textarea { font-family: var(--font-mono); font-size: 11px; }
+
+  /* Responsive tweaks */
+  @media (max-width: 560px) {
+    .row { flex-direction: column; }
+    .row .field-fixed { width: 100%; }
+    .page-header { flex-direction: column; }
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+  }
+  .empty-state .es-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-state p { font-size: 13px; }
+
+  /* Inline edit input */
+  .edit-qty-input {
+    width: 70px;
+    padding: 3px 7px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  /* Scale input row */
+  .scale-strip {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--accent-dim2);
+    border: 1px solid rgba(200,245,90,0.2);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  .scale-strip label { font-size: 13px; color: var(--text2); white-space: nowrap; }
+  .scale-strip input { width: 70px; flex-shrink: 0; }
+  .scale-strip .scale-info { font-size: 12px; color: var(--text3); margin-left: 4px; }
+
+  /* Tabs inside a section */
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; }
+  .tab {
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text2);
+    border: 1px solid transparent;
+    background: none;
+    font-family: var(--font-body);
+    transition: all 0.15s;
+  }
+  .tab.active { background: var(--bg3); border-color: var(--border); color: var(--text); font-weight: 500; }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* Inline ingredient form */
+  .ing-form-row {
+    display: flex; gap: 6px; align-items: flex-end; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .ing-form-row input { flex: 2; min-width: 80px; }
+  .ing-form-row input.qty-input { flex: 0 0 70px; }
+  .ing-form-row select { flex: 0 0 72px; }
+
+  /* Checker ingredient rows */
+  .check-ing {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .check-ing.ok { background: var(--green-dim); border-color: rgba(74,222,128,0.18); }
+  .check-ing.warn { background: var(--yellow-dim); border-color: rgba(251,191,36,0.18); }
+  .check-ing.bad { background: var(--red-dim); border-color: rgba(248,113,113,0.18); }
+  .check-ing .ci-name { flex: 1; font-size: 13px; font-weight: 500; min-width: 80px; }
+  .check-ing .ci-need { font-family: var(--font-mono); font-size: 12px; color: var(--text2); }
+  .check-ing .ci-have { font-family: var(--font-mono); font-size: 12px; }
+  .check-ing .ci-diff { font-family: var(--font-mono); font-size: 12px; margin-left: auto; }
+  .check-ing.ok .ci-have { color: var(--green); }
+  .check-ing.warn .ci-have { color: var(--yellow); }
+  .check-ing.bad .ci-have { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div id="overlay" class="overlay" onclick="closeMobileMenu()"></div>
+
+<!-- Mobile top bar -->
+<div class="mobile-bar">
+  <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+  <h2>Pantry Recipe Scaler</h2>
+  <button class="btn btn-xs" onclick="toggleTheme()" id="theme-btn-mob">☀</button>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>Pantry<br>Recipe Scaler</h1>
+    <span>食材ロスゼロへ</span>
+  </div>
+  <nav class="nav-list">
+    <button class="nav-item active" data-page="pantry" onclick="switchPage('pantry')">
+      <span class="nav-icon">🥫</span> パントリー在庫
+    </button>
+    <button class="nav-item" data-page="recipes" onclick="switchPage('recipes')">
+      <span class="nav-icon">📋</span> レシピ一覧
+    </button>
+    <button class="nav-item" data-page="checker" onclick="switchPage('checker')">
+      <span class="nav-icon">✅</span> パントリーチェック
+    </button>
+    <button class="nav-item" data-page="shopping" onclick="switchPage('shopping')">
+      <span class="nav-icon">🛒</span> 買い物リスト
+      <span class="badge badge-blue" id="shop-badge" style="margin-left:auto;display:none"></span>
+    </button>
+    <button class="nav-item" data-page="backup" onclick="switchPage('backup')">
+      <span class="nav-icon">💾</span> バックアップ
+    </button>
+  </nav>
+  <div class="sidebar-bottom">
+    <button class="btn btn-sm btn-ghost" onclick="toggleTheme()" id="theme-btn">🌙 ダークモード</button>
+  </div>
+</aside>
+
+<!-- Main content -->
+<main class="main-content">
+
+  <!-- ===== PANTRY PAGE ===== -->
+  <section class="page active" id="page-pantry">
+    <div class="page-header">
+      <div>
+        <h2>パントリー在庫</h2>
+        <p>自宅の食材ストックを管理しましょう</p>
+      </div>
+      <button class="btn btn-primary" onclick="showAddPantryForm()">＋ 食材を追加</button>
+    </div>
+
+    <!-- Add form -->
+    <div class="card" id="pantry-add-form" style="display:none">
+      <div class="section-title">新しい食材を追加</div>
+      <div class="ing-form-row">
+        <input type="text" id="pi-name" placeholder="食材名（例：薄力粉）" />
+        <input type="number" id="pi-qty" class="qty-input" placeholder="数量" min="0" step="any" />
+        <select id="pi-unit">
+          <option value="g">g</option>
+          <option value="kg">kg</option>
+          <option value="ml">ml</option>
+          <option value="L">L</option>
+          <option value="個">個</option>
+          <option value="枚">枚</option>
+          <option value="本">本</option>
+          <option value="袋">袋</option>
+          <option value="缶">缶</option>
+          <option value="大さじ">大さじ</option>
+          <option value="小さじ">小さじ</option>
+          <option value="合">合</option>
+          <option value="カップ">カップ</option>
+          <option value="束">束</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="addPantryItem()">追加</button>
+        <button class="btn btn-sm" onclick="document.getElementById('pantry-add-form').style.display='none'">✕</button>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="field search-wrap" style="margin-bottom:14px">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="pantry-search" placeholder="食材名で検索..." oninput="renderPantry()" />
+    </div>
+
+    <div id="pantry-list"></div>
+  </section>
+
+  <!-- ===== RECIPES PAGE ===== -->
+  <section class="page" id="page-recipes">
+    <div class="page-header">
+      <div>
+        <h2>レシピ一覧</h2>
+        <p>レシピの登録・スケール・チェック</p>
+      </div>
+      <button class="btn btn-primary" onclick="switchTab('recipe-tabs','tab-new')">＋ レシピを追加</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-list" onclick="switchTab('recipe-tabs','tab-list')">保存済みレシピ</button>
+      <button class="tab" id="tab-new" onclick="switchTab('recipe-tabs','tab-new')">新規レシピ</button>
+    </div>
+
+    <div id="recipe-tabs">
+      <!-- Recipe list sub-page -->
+      <div id="tab-list-content">
+        <div class="field search-wrap" style="margin-bottom:14px">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="recipe-search" placeholder="レシピ名で検索..." oninput="renderRecipeList()" />
+        </div>
+        <div id="recipe-list"></div>
+        <!-- Detail panel -->
+        <div id="recipe-detail" style="display:none">
+          <hr class="divider">
+          <div id="recipe-detail-content"></div>
+        </div>
+      </div>
+
+      <!-- New recipe sub-page -->
+      <div id="tab-new-content" style="display:none">
+        <div class="card">
+          <div class="section-title">レシピ情報</div>
+          <div class="field">
+            <label>レシピ名</label>
+            <input type="text" id="r-name" placeholder="例：基本のカレー" />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>基準人数</label>
+              <input type="number" id="r-servings" value="2" min="1" max="100" />
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:18px">材料リスト</div>
+          <div id="r-ing-list"></div>
+          <div class="ing-form-row" id="r-ing-form">
+            <input type="text" id="ri-name" placeholder="食材名" />
+            <input type="number" id="ri-qty" class="qty-input" placeholder="数量" min="0" step="any" />
+            <select id="ri-unit">
+              <option value="g">g</option>
+              <option value="kg">kg</option>
+              <option value="ml">ml</option>
+              <option value="L">L</option>
+              <option value="個">個</option>
+              <option value="枚">枚</option>
+              <option value="本">本</option>
+              <option value="袋">袋</option>
+              <option value="缶">缶</option>
+              <option value="大さじ">大さじ</option>
+              <option value="小さじ">小さじ</option>
+              <option value="合">合</option>
+              <option value="カップ">カップ</option>
+              <option value="束">束</option>
+            </select>
+            <button class="btn btn-sm" onclick="addRecipeIngredient()">追加</button>
+          </div>
+
+          <div class="section-title" style="margin-top:18px">作り方（任意）</div>
+          <div class="field">
+            <textarea id="r-steps" placeholder="1. 玉ねぎをみじん切りにする&#10;2. フライパンで炒める..."></textarea>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:4px">
+            <button class="btn btn-primary" onclick="saveRecipe()">💾 レシピを保存</button>
+            <button class="btn" onclick="clearRecipeForm()">クリア</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CHECKER PAGE ===== -->
+  <section class="page" id="page-checker">
+    <div class="page-header">
+      <div>
+        <h2>パントリーチェック</h2>
+        <p>在庫と照合して不足食材を特定</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="section-title">レシピを選択</div>
+      <div class="field">
+        <select id="checker-recipe-select" onchange="onCheckerRecipeChange()">
+          <option value="">— レシピを選んでください —</option>
+        </select>
+      </div>
+      <div class="scale-strip" id="checker-scale-strip" style="display:none">
+        <label>作る人数：</label>
+        <input type="number" id="checker-servings" value="2" min="1" max="999" oninput="runChecker()" />
+        <span class="scale-info" id="checker-base-info"></span>
+        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="runChecker()">▶ チェック実行</button>
+      </div>
+    </div>
+
+    <div id="checker-result" style="display:none">
+      <!-- Summary tiles -->
+      <div class="checker-summary" id="checker-tiles"></div>
+      <!-- Progress -->
+      <div style="margin-bottom:18px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2)">
+          <span>在庫で賄える割合</span>
+          <span id="checker-pct-label">0%</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="checker-pbar"></div></div>
+      </div>
+      <!-- Ingredient breakdown -->
+      <div class="section-title">材料ごとの在庫状況</div>
+      <div id="checker-ings"></div>
+      <!-- Actions -->
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="generateShoppingList()">🛒 買い物リストを生成</button>
+      </div>
+    </div>
+
+    <div id="checker-empty">
+      <div class="empty-state">
+        <div class="es-icon">🥘</div>
+        <p>レシピを選んでパントリーチェックを実行してください</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SHOPPING PAGE ===== -->
+  <section class="page" id="page-shopping">
+    <div class="page-header">
+      <div>
+        <h2>買い物リスト</h2>
+        <p>不足している食材の買い物リスト</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="clearCheckedShop()">チェック済みを削除</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllShop()">全て削除</button>
+      </div>
+    </div>
+    <div id="shopping-list"></div>
+  </section>
+
+  <!-- ===== BACKUP PAGE ===== -->
+  <section class="page" id="page-backup">
+    <div class="page-header">
+      <div>
+        <h2>バックアップ</h2>
+        <p>JSONエクスポート / インポート</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">データをエクスポート</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">パントリー在庫・レシピ・買い物リストをJSONファイルとして保存します。</p>
+      <button class="btn btn-primary" onclick="exportData()">⬇ JSONをダウンロード</button>
+    </div>
+    <div class="card">
+      <div class="section-title">データをインポート</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">エクスポートしたJSONファイルを読み込みます。現在のデータは上書きされます。</p>
+      <div class="field io-area">
+        <label>JSONテキストを貼り付け、またはファイルを選択</label>
+        <textarea id="import-text" placeholder='{"pantry":[...],"recipes":[...],"shopping":[]}'></textarea>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="importData()">⬆ インポート実行</button>
+        <label class="btn" style="cursor:pointer">
+          📂 ファイルを選択
+          <input type="file" accept=".json" style="display:none" onchange="loadImportFile(event)" />
+        </label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">サンプルデータを読み込む</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">お試し用のサンプルデータを追加します（既存データに追加されます）。</p>
+      <button class="btn" onclick="loadSampleData()">🍳 サンプルを追加</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+let state = {
+  pantry: [],
+  recipes: [],
+  shopping: [],
+  theme: 'dark'
+};
+
+// Temp recipe ingredients being built
+let tempIngredients = [];
+// Selected recipe for detail view
+let selectedRecipeId = null;
+// Checker state
+let checkerResult = null;
+
+// ==================== PERSISTENCE ====================
+function save() {
+  try { localStorage.setItem('prs_v1', JSON.stringify(state)); } catch(e) {}
+}
+function load() {
+  try {
+    const d = localStorage.getItem('prs_v1');
+    if (d) state = Object.assign({ pantry:[], recipes:[], shopping:[], theme:'dark' }, JSON.parse(d));
+  } catch(e) {}
+}
+
+// ==================== UTILS ====================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(n) {
+  if (n === undefined || n === null || n === '') return '';
+  const v = parseFloat(n);
+  if (isNaN(v)) return n;
+  return v % 1 === 0 ? v.toString() : parseFloat(v.toFixed(2)).toString();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ==================== NAVIGATION ====================
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector('[data-page="' + name + '"]').classList.add('active');
+
+  // Re-render on visit
+  if (name === 'pantry') renderPantry();
+  if (name === 'recipes') { renderRecipeList(); populateCheckerSelect(); }
+  if (name === 'checker') { populateCheckerSelect(); renderCheckerEmpty(); }
+  if (name === 'shopping') renderShoppingList();
+
+  closeMobileMenu();
+}
+
+function toggleMobileMenu() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeMobileMenu() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function switchTab(group, tabId) {
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => {
+    t.classList.toggle('active', t.id === tabId);
+  });
+  if (group === 'recipe-tabs') {
+    document.getElementById('tab-list-content').style.display = tabId === 'tab-list' ? 'block' : 'none';
+    document.getElementById('tab-new-content').style.display = tabId === 'tab-new' ? 'block' : 'none';
+    if (tabId === 'tab-list') renderRecipeList();
+  }
+}
+
+// ==================== THEME ====================
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  save();
+}
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme === 'light' ? 'light' : '');
+  const lbl = state.theme === 'light' ? '🌙 ダークモード' : '☀️ ライトモード';
+  document.getElementById('theme-btn').textContent = lbl;
+  document.getElementById('theme-btn-mob').textContent = state.theme === 'light' ? '🌙' : '☀';
+}
+
+// ==================== PANTRY ====================
+function showAddPantryForm() {
+  const f = document.getElementById('pantry-add-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  if (f.style.display === 'block') document.getElementById('pi-name').focus();
+}
+
+function addPantryItem() {
+  const name = document.getElementById('pi-name').value.trim();
+  const qty = parseFloat(document.getElementById('pi-qty').value);
+  const unit = document.getElementById('pi-unit').value;
+  if (!name) { toast('⚠ 食材名を入力してください'); return; }
+  if (isNaN(qty) || qty < 0) { toast('⚠ 正しい数量を入力してください'); return; }
+
+  // Check duplicate
+  const existing = state.pantry.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.qty += qty;
+    toast('✅ 既存の在庫に追加しました');
+  } else {
+    state.pantry.push({ id: uid(), name, qty, unit });
+    toast('✅ 食材を追加しました');
+  }
+  save();
+  document.getElementById('pi-name').value = '';
+  document.getElementById('pi-qty').value = '';
+  renderPantry();
+}
+
+function deletePantryItem(id) {
+  state.pantry = state.pantry.filter(p => p.id !== id);
+  save();
+  renderPantry();
+  toast('🗑 削除しました');
+}
+
+function editPantryQty(id, newQty) {
+  const item = state.pantry.find(p => p.id === id);
+  if (item) {
+    item.qty = parseFloat(newQty) || 0;
+    save();
+  }
+}
+
+function renderPantry() {
+  const q = (document.getElementById('pantry-search')?.value || '').toLowerCase();
+  const items = state.pantry.filter(p => !q || p.name.toLowerCase().includes(q));
+  const el = document.getElementById('pantry-list');
+
+  if (items.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="es-icon">🥫</div><p>${state.pantry.length === 0 ? '在庫がありません。「＋ 食材を追加」から登録してください。' : '検索に一致する食材がありません。'}</p></div>`;
+    return;
+  }
+
+  el.innerHTML = items.map(p => `
+    <div class="pantry-item" id="pi-${p.id}">
+      <span class="pi-name">${esc(p.name)}</span>
+      <input class="edit-qty-input" type="number" value="${fmt(p.qty)}" min="0" step="any"
+        onchange="editPantryQty('${p.id}',this.value)" title="クリックで編集" />
+      <span class="pi-unit">${esc(p.unit)}</span>
+      <div class="pi-actions">
+        <button class="btn btn-xs btn-danger" onclick="deletePantryItem('${p.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==================== RECIPES ====================
+function addRecipeIngredient() {
+  const name = document.getElementById('ri-name').value.trim();
+  const qty = parseFloat(document.getElementById('ri-qty').value);
+  const unit = document.getElementById('ri-unit').value;
+  if (!name || isNaN(qty) || qty <= 0) { toast('⚠ 食材名と数量を正しく入力してください'); return; }
+  tempIngredients.push({ name, qty, unit });
+  document.getElementById('ri-name').value = '';
+  document.getElementById('ri-qty').value = '';
+  renderTempIngredients();
+}
+
+function removeTempIng(i) {
+  tempIngredients.splice(i, 1);
+  renderTempIngredients();
+}
+
+function renderTempIngredients() {
+  const el = document.getElementById('r-ing-list');
+  if (tempIngredients.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = tempIngredients.map((ing, i) => `
+    <div class="ing-row">
+      <span class="ing-name">${esc(ing.name)}</span>
+      <span class="ing-qty">${fmt(ing.qty)}</span>
+      <span class="ing-unit">${esc(ing.unit)}</span>
+      <button class="btn btn-xs btn-danger" onclick="removeTempIng(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function saveRecipe() {
+  const name = document.getElementById('r-name').value.trim();
+  const servings = parseInt(document.getElementById('r-servings').value) || 2;
+  const steps = document.getElementById('r-steps').value.trim();
+  if (!name) { toast('⚠ レシピ名を入力してください'); return; }
+  if (tempIngredients.length === 0) { toast('⚠ 材料を1つ以上追加してください'); return; }
+  state.recipes.push({
+    id: uid(),
+    name,
+    servings,
+    ingredients: [...tempIngredients],
+    steps
+  });
+  save();
+  clearRecipeForm();
+  toast('✅ レシピを保存しました');
+  populateCheckerSelect();
+  switchTab('recipe-tabs', 'tab-list');
+  renderRecipeList();
+}
+
+function clearRecipeForm() {
+  document.getElementById('r-name').value = '';
+  document.getElementById('r-servings').value = '2';
+  document.getElementById('r-steps').value = '';
+  tempIngredients = [];
+  renderTempIngredients();
+}
+
+function deleteRecipe(id) {
+  state.recipes = state.recipes.filter(r => r.id !== id);
+  save();
+  selectedRecipeId = null;
+  document.getElementById('recipe-detail').style.display = 'none';
+  renderRecipeList();
+  populateCheckerSelect();
+  toast('🗑 レシピを削除しました');
+}
+
+function renderRecipeList() {
+  const q = (document.getElementById('recipe-search')?.value || '').toLowerCase();
+  const items = state.recipes.filter(r => !q || r.name.toLowerCase().includes(q));
+  const el = document.getElementById('recipe-list');
+
+  if (items.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="es-icon">📋</div><p>${state.recipes.length === 0 ? 'レシピが登録されていません。「新規レシピ」タブから追加してください。' : '検索に一致するレシピがありません。'}</p></div>`;
+    return;
+  }
+
+  el.innerHTML = items.map(r => `
+    <div class="recipe-card ${selectedRecipeId === r.id ? 'selected' : ''}" onclick="selectRecipe('${r.id}')">
+      <div style="font-size:24px">🍳</div>
+      <div class="recipe-card-body">
+        <div class="recipe-card-title">${esc(r.name)}</div>
+        <div class="recipe-card-meta">${r.servings}人分基準 · 食材${r.ingredients.length}種類</div>
+      </div>
+      <button class="btn btn-xs" onclick="event.stopPropagation();goToChecker('${r.id}')">チェック ▶</button>
+    </div>
+  `).join('');
+}
+
+function selectRecipe(id) {
+  selectedRecipeId = id;
+  renderRecipeList();
+  const r = state.recipes.find(x => x.id === id);
+  if (!r) return;
+
+  const detail = document.getElementById('recipe-detail');
+  const content = document.getElementById('recipe-detail-content');
+  detail.style.display = 'block';
+
+  content.innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div>
+        <h3 style="font-family:var(--font-head);font-size:18px;font-weight:700;letter-spacing:-0.02em">${esc(r.name)}</h3>
+        <span class="badge badge-blue">${r.servings}人分基準</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" onclick="goToChecker('${r.id}')">✅ パントリーチェック</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRecipe('${r.id}')">🗑 削除</button>
+      </div>
+    </div>
+
+    <div class="section-title">材料（${r.servings}人分）</div>
+    ${r.ingredients.map(ing => `
+      <div class="ing-row">
+        <span class="ing-name">${esc(ing.name)}</span>
+        <span class="ing-qty">${fmt(ing.qty)}</span>
+        <span class="ing-unit">${esc(ing.unit)}</span>
+      </div>
+    `).join('')}
+
+    ${r.steps ? `
+      <div class="section-title" style="margin-top:18px">作り方</div>
+      <div class="card" style="white-space:pre-wrap;font-size:13px;line-height:1.7">${esc(r.steps)}</div>
+    ` : ''}
+  `;
+}
+
+function goToChecker(id) {
+  populateCheckerSelect();
+  const sel = document.getElementById('checker-recipe-select');
+  sel.value = id;
+  onCheckerRecipeChange();
+  switchPage('checker');
+}
+
+// ==================== CHECKER ====================
+function populateCheckerSelect() {
+  const sel = document.getElementById('checker-recipe-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— レシピを選んでください —</option>';
+  state.recipes.forEach(r => {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = r.name + ' (' + r.servings + '人分基準)';
+    sel.appendChild(opt);
+  });
+  if (cur) sel.value = cur;
+}
+
+function renderCheckerEmpty() {
+  document.getElementById('checker-result').style.display = 'none';
+  document.getElementById('checker-empty').style.display = 'block';
+}
+
+function onCheckerRecipeChange() {
+  const id = document.getElementById('checker-recipe-select').value;
+  const strip = document.getElementById('checker-scale-strip');
+  if (!id) {
+    strip.style.display = 'none';
+    renderCheckerEmpty();
+    return;
+  }
+  const r = state.recipes.find(x => x.id === id);
+  if (!r) return;
+  strip.style.display = 'flex';
+  document.getElementById('checker-servings').value = r.servings;
+  document.getElementById('checker-base-info').textContent = '（基準: ' + r.servings + '人分）';
+  runChecker();
+}
+
+function runChecker() {
+  const id = document.getElementById('checker-recipe-select').value;
+  if (!id) return;
+  const r = state.recipes.find(x => x.id === id);
+  if (!r) return;
+  const targetServings = parseFloat(document.getElementById('checker-servings').value) || r.servings;
+  const scale = targetServings / r.servings;
+
+  // Build checker data
+  let okCount = 0, warnCount = 0, badCount = 0;
+  const results = r.ingredients.map(ing => {
+    const needed = ing.qty * scale;
+    // Find in pantry (same name, same or compatible unit)
+    const pantryItem = state.pantry.find(p =>
+      p.name.toLowerCase() === ing.name.toLowerCase() && p.unit === ing.unit
+    );
+    // Fuzzy: same name, different unit (just show 0)
+    const pantryFuzzy = !pantryItem && state.pantry.find(p =>
+      p.name.toLowerCase() === ing.name.toLowerCase()
+    );
+    const have = pantryItem ? pantryItem.qty : (pantryFuzzy ? '?' : 0);
+    let status, diff, pct;
+    if (have === '?') {
+      status = 'warn';
+      diff = '単位違い';
+      pct = 0.5;
+    } else {
+      pct = Math.min(have / needed, 1);
+      diff = have - needed;
+      if (pct >= 1) status = 'ok';
+      else if (pct >= 0.5) status = 'warn';
+      else status = 'bad';
+    }
+    if (status === 'ok') okCount++;
+    else if (status === 'warn') warnCount++;
+    else badCount++;
+    return { ...ing, needed, have, diff, status, pct, unit: ing.unit };
+  });
+
+  const totalPct = results.length > 0
+    ? Math.round(results.reduce((sum, r) => sum + (r.pct === '?' ? 0.5 : r.pct), 0) / results.length * 100)
+    : 0;
+
+  checkerResult = { recipe: r, targetServings, scale, results, totalPct };
+
+  // Render
+  document.getElementById('checker-empty').style.display = 'none';
+  document.getElementById('checker-result').style.display = 'block';
+
+  // Tiles
+  document.getElementById('checker-tiles').innerHTML = `
+    <div class="cs-tile">
+      <div class="cs-num" style="color:var(--green)">${okCount}</div>
+      <div class="cs-label">在庫あり ✅</div>
+    </div>
+    <div class="cs-tile">
+      <div class="cs-num" style="color:var(--yellow)">${warnCount}</div>
+      <div class="cs-label">少し足りない ⚠</div>
+    </div>
+    <div class="cs-tile">
+      <div class="cs-num" style="color:var(--red)">${badCount}</div>
+      <div class="cs-label">大幅不足 ✕</div>
+    </div>
+    <div class="cs-tile">
+      <div class="cs-num" style="color:var(--accent)">${totalPct}%</div>
+      <div class="cs-label">賄える割合</div>
+    </div>
+  `;
+
+  // Progress
+  document.getElementById('checker-pct-label').textContent = totalPct + '%';
+  const pbar = document.getElementById('checker-pbar');
+  pbar.style.width = totalPct + '%';
+  pbar.className = 'progress-bar ' + (totalPct >= 80 ? 'progress-green' : totalPct >= 50 ? 'progress-yellow' : 'progress-red');
+
+  // Ingredient rows
+  document.getElementById('checker-ings').innerHTML = results.map(res => {
+    const haveStr = res.have === '?' ? '?' : fmt(res.have);
+    const diffStr = res.diff === '単位違い' ? '単位違い' : (res.diff >= 0 ? '+' + fmt(res.diff) : fmt(res.diff));
+    const diffColor = res.status === 'ok' ? 'var(--green)' : res.status === 'warn' ? 'var(--yellow)' : 'var(--red)';
+    return `
+      <div class="check-ing ${res.status}">
+        <span class="ci-name">${esc(res.name)}</span>
+        <span class="ci-need" title="必要量">必要: ${fmt(res.needed)} ${esc(res.unit)}</span>
+        <span class="ci-have">在庫: ${haveStr} ${res.have !== '?' ? esc(res.unit) : ''}</span>
+        <span class="ci-diff" style="color:${diffColor}">${diffStr}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function generateShoppingList() {
+  if (!checkerResult) return;
+  const { results } = checkerResult;
+  const shorts = results.filter(r => r.status !== 'ok');
+  if (shorts.length === 0) { toast('🎉 全ての食材が在庫にあります！'); return; }
+
+  let added = 0;
+  shorts.forEach(r => {
+    const shortage = r.have === '?' ? r.needed : Math.max(0, r.needed - r.have);
+    // Avoid duplicate: same name+unit
+    const existing = state.shopping.find(s => s.name.toLowerCase() === r.name.toLowerCase() && s.unit === r.unit);
+    if (existing) {
+      existing.qty = parseFloat(fmt(Math.max(existing.qty, shortage)));
+    } else {
+      state.shopping.push({ id: uid(), name: r.name, qty: parseFloat(fmt(shortage)) || r.needed, unit: r.unit, checked: false });
+      added++;
+    }
+  });
+  save();
+  updateShopBadge();
+  toast('🛒 買い物リストに ' + (added || shorts.length) + '品 追加しました');
+  switchPage('shopping');
+}
+
+// ==================== SHOPPING ====================
+function updateShopBadge() {
+  const unchecked = state.shopping.filter(s => !s.checked).length;
+  const badge = document.getElementById('shop-badge');
+  if (unchecked > 0) {
+    badge.textContent = unchecked;
+    badge.style.display = 'inline-block';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function toggleShopItem(id) {
+  const item = state.shopping.find(s => s.id === id);
+  if (item) { item.checked = !item.checked; save(); updateShopBadge(); renderShoppingList(); }
+}
+
+function deleteShopItem(id) {
+  state.shopping = state.shopping.filter(s => s.id !== id);
+  save(); updateShopBadge(); renderShoppingList();
+}
+
+function clearCheckedShop() {
+  state.shopping = state.shopping.filter(s => !s.checked);
+  save(); updateShopBadge(); renderShoppingList();
+  toast('✅ チェック済みを削除しました');
+}
+
+function clearAllShop() {
+  if (!confirm('買い物リストを全て削除しますか？')) return;
+  state.shopping = [];
+  save(); updateShopBadge(); renderShoppingList();
+  toast('🗑 買い物リストをクリアしました');
+}
+
+function renderShoppingList() {
+  const el = document.getElementById('shopping-list');
+  if (state.shopping.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">🛒</div><p>買い物リストは空です。パントリーチェックから不足食材を追加できます。</p></div>';
+    return;
+  }
+  const unchecked = state.shopping.filter(s => !s.checked);
+  const checked = state.shopping.filter(s => s.checked);
+  const renderItem = s => `
+    <div class="shop-item ${s.checked ? 'checked' : ''}">
+      <input type="checkbox" ${s.checked ? 'checked' : ''} onchange="toggleShopItem('${s.id}')" />
+      <span class="shop-item-name">${esc(s.name)}</span>
+      <span class="shop-item-qty">${fmt(s.qty)} ${esc(s.unit)}</span>
+      <button class="btn btn-xs btn-danger" onclick="deleteShopItem('${s.id}')">✕</button>
+    </div>
+  `;
+  el.innerHTML =
+    (unchecked.length > 0 ? `<div class="section-title" style="margin-top:0">購入予定（${unchecked.length}品）</div>` + unchecked.map(renderItem).join('') : '') +
+    (checked.length > 0 ? `<div class="section-title">購入済み（${checked.length}品）</div>` + checked.map(renderItem).join('') : '');
+}
+
+// ==================== BACKUP ====================
+function exportData() {
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pantry-recipe-scaler-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('⬇ エクスポートしました');
+}
+
+function importData() {
+  const text = document.getElementById('import-text').value.trim();
+  if (!text) { toast('⚠ JSONを貼り付けてください'); return; }
+  try {
+    const d = JSON.parse(text);
+    if (!d.pantry || !d.recipes) throw new Error('invalid');
+    state.pantry = d.pantry || [];
+    state.recipes = d.recipes || [];
+    state.shopping = d.shopping || [];
+    save();
+    toast('✅ インポートしました');
+    renderPantry(); renderRecipeList(); renderShoppingList(); updateShopBadge(); populateCheckerSelect();
+  } catch(e) {
+    toast('⚠ 無効なJSONです');
+  }
+}
+
+function loadImportFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('import-text').value = ev.target.result;
+    importData();
+  };
+  reader.readAsText(file);
+}
+
+function loadSampleData() {
+  const sample = {
+    pantry: [
+      { id: uid(), name: '薄力粉', qty: 300, unit: 'g' },
+      { id: uid(), name: '卵', qty: 4, unit: '個' },
+      { id: uid(), name: '牛乳', qty: 200, unit: 'ml' },
+      { id: uid(), name: '砂糖', qty: 100, unit: 'g' },
+      { id: uid(), name: 'バター', qty: 50, unit: 'g' },
+      { id: uid(), name: '玉ねぎ', qty: 2, unit: '個' },
+      { id: uid(), name: 'にんじん', qty: 1, unit: '本' },
+      { id: uid(), name: 'じゃがいも', qty: 3, unit: '個' },
+      { id: uid(), name: 'カレールー', qty: 1, unit: '箱' },
+      { id: uid(), name: '豚肉', qty: 150, unit: 'g' },
+      { id: uid(), name: '米', qty: 3, unit: '合' },
+    ],
+    recipes: [
+      {
+        id: uid(),
+        name: '基本のカレーライス',
+        servings: 2,
+        ingredients: [
+          { name: '玉ねぎ', qty: 1, unit: '個' },
+          { name: 'にんじん', qty: 1, unit: '本' },
+          { name: 'じゃがいも', qty: 2, unit: '個' },
+          { name: '豚肉', qty: 200, unit: 'g' },
+          { name: 'カレールー', qty: 1, unit: '箱' },
+          { name: '水', qty: 400, unit: 'ml' },
+          { name: '米', qty: 1, unit: '合' },
+        ],
+        steps: '1. 野菜と肉を一口大に切る\n2. 鍋で肉と野菜を炒める\n3. 水を加えて15分煮込む\n4. ルーを加えてさらに10分煮込む\n5. ご飯と一緒に盛り付ける'
+      },
+      {
+        id: uid(),
+        name: 'シンプルパンケーキ',
+        servings: 2,
+        ingredients: [
+          { name: '薄力粉', qty: 100, unit: 'g' },
+          { name: '卵', qty: 1, unit: '個' },
+          { name: '牛乳', qty: 100, unit: 'ml' },
+          { name: '砂糖', qty: 20, unit: 'g' },
+          { name: 'バター', qty: 10, unit: 'g' },
+        ],
+        steps: '1. 薄力粉と砂糖を混ぜる\n2. 卵と牛乳を加えてよく混ぜる\n3. フライパンにバターを溶かして焼く\n4. 両面をきつね色に焼く'
+      }
+    ]
+  };
+  // Merge
+  state.pantry = [...state.pantry, ...sample.pantry];
+  state.recipes = [...state.recipes, ...sample.recipes];
+  save();
+  renderPantry(); renderRecipeList(); populateCheckerSelect();
+  toast('🍳 サンプルデータを追加しました');
+}
+
+// ==================== KEYBOARD ====================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (document.activeElement.id === 'pi-name' || document.activeElement.id === 'pi-qty') {
+      addPantryItem();
+    }
+    if (document.activeElement.id === 'ri-name' || document.activeElement.id === 'ri-qty') {
+      addRecipeIngredient();
+    }
+  }
+});
+
+// ==================== INIT ====================
+load();
+applyTheme();
+renderPantry();
+renderRecipeList();
+renderShoppingList();
+updateShopBadge();
+populateCheckerSelect();
+</script>
+</body>
+</html>
